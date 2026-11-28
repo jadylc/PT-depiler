@@ -10,6 +10,7 @@ permissions:
   contents: write
   actions: write
   issues: write
+  workflows: write
 
 concurrency:
   group: sync-upstream
