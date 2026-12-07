@@ -6,11 +6,15 @@ on:
     - cron: "0 */6 * * *"
   workflow_dispatch:
 
+# 注意：不要在这里写 `workflows: write`。GitHub 没有这个 token scope，
+# 写了会让整个 workflow 文件无效（Unexpected value 'workflows'），
+# 结果是每次触发都立刻 startup failure。
+# 推送含 .github/workflows 变更的提交只能靠带 workflow scope 的 PAT，
+# GITHUB_TOKEN 无论如何都推不上去，所以本流程的合并步骤会固定保留本仓库的工作流文件。
 permissions:
   contents: write
   actions: write
   issues: write
-  workflows: write
 
 concurrency:
   group: sync-upstream
@@ -42,32 +46,106 @@ jobs:
 
           # 记录本次要合并的上游提交，冲突时写进 issue 方便排查
           {
-            echo "commits<<EOF"
-            git log --oneline HEAD..upstream/master | head -30
-            echo "EOF"
+            echo "commits<<__COMMITS_EOF__"
+            git log --oneline -30 HEAD..upstream/master || true
+            echo "__COMMITS_EOF__"
           } >> "$GITHUB_OUTPUT"
+
+          # 记下上游动了哪些 CI 文件。这些改动不会被自动合并进来（见下），
+          # 需要在 workflow summary 里提示人工移植。
+          git diff --name-only HEAD upstream/master -- .github/workflows \
+            > "${RUNNER_TEMP}/upstream-ci-files.txt" || true
+
+          # 本仓库的 CI（尤其 action_build.yml）已为 fork 改造，与上游分叉。
+          # 若把它们随合并一起推上去，push 会被拒绝：
+          #   ! [remote rejected] HEAD -> master (refusing to allow a GitHub App to
+          #     create or update workflow ... without `workflows` permission)
+          # 因为 GITHUB_TOKEN 没有 workflow 写权限，而 `workflows` 并不是合法的
+          # permissions 取值（写了会让整个 workflow 文件校验失败）。所以这里的策略是：
+          # 只有 .github/workflows 冲突时取本仓库版本，其余冲突照旧报 issue。
+          git config merge.ours.driver true
+          attributes="$(git rev-parse --git-path info/attributes)"
+          echo ".github/workflows/** merge=ours" >> "$attributes"
 
           if git merge --no-edit upstream/master; then
             echo "status=merged" >> "$GITHUB_OUTPUT"
             echo "合并成功：$(git log --oneline -1)"
           else
-            echo "status=conflict" >> "$GITHUB_OUTPUT"
-            git diff --name-only --diff-filter=U > "${RUNNER_TEMP}/conflict-files.txt" || true
-            echo "冲突文件："
-            cat "${RUNNER_TEMP}/conflict-files.txt" || true
-            git merge --abort || true
+            unmerged="$(git diff --name-only --diff-filter=U || true)"
+
+            if [ -n "$unmerged" ] && [ -z "$(echo "$unmerged" | grep -v '^\.github/workflows/')" ]; then
+              # 冲突只出现在 workflow 文件：全部取本仓库版本，完成这次合并
+              echo "仅工作流文件冲突，保留本仓库版本："
+              echo "$unmerged"
+              while IFS= read -r f; do
+                [ -n "$f" ] || continue
+                git checkout --ours -- "$f" && git add -- "$f"
+              done <<< "$unmerged"
+              git commit --no-edit
+              echo "status=merged" >> "$GITHUB_OUTPUT"
+              echo "合并成功（工作流取本地版本）：$(git log --oneline -1)"
+            else
+              echo "status=conflict" >> "$GITHUB_OUTPUT"
+              printf '%s\n' "$unmerged" > "${RUNNER_TEMP}/conflict-files.txt"
+              echo "冲突文件："
+              cat "${RUNNER_TEMP}/conflict-files.txt" || true
+              git merge --abort || true
+            fi
           fi
+
+      # 兜底：merge=ours 只对「双方都改过的文件」生效，上游新增或单边修改的
+      # workflow 文件仍会被带进来。统一把 .github/workflows 拉回合并前的状态，
+      # 保证这次 push 一定不会触碰 workflow 文件。
+      - name: Pin workflows to this fork
+        if: steps.merge.outputs.status == 'merged'
+        run: |
+          set -uo pipefail
+          base="$(git rev-parse HEAD^1)"
+
+          if git diff --quiet "$base" HEAD -- .github/workflows; then
+            echo "工作流文件未受合并影响"
+            exit 0
+          fi
+
+          echo "合并带入了工作流改动，恢复为本仓库版本："
+          git diff --name-status "$base" HEAD -- .github/workflows
+
+          # 先强制把整个目录从索引和磁盘上清掉，再从合并前的提交还原，
+          # 这样上游「新增」的 workflow 文件也会被删除（单纯 checkout 不会删）。
+          git rm -r -q --force .github/workflows
+          git checkout "$base" -- .github/workflows
+          git clean -fdq .github/workflows
+          git commit --amend --no-edit
+
+          echo "修正后工作流差异（应为空）："
+          git diff --stat "$base" HEAD -- .github/workflows || true
 
       - name: Push merged master
         if: steps.merge.outputs.status == 'merged'
         run: git push origin HEAD:master
 
-      # 用 GITHUB_TOKEN 产生的 push 不会触发其它 workflow，所以显式派发一次构建
+      # 用 GITHUB_TOKEN 产生的 push 不会触发其它 workflow，所以显式派发一次构建。
+      # 必须带 --repo：不指定时 gh 会按 remote 推断，历史上曾派发到上游
+      # pt-plugins/PT-depiler 并报 HTTP 403 Resource not accessible by integration。
       - name: Trigger build and release
         if: steps.merge.outputs.status == 'merged'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run action_build.yml --ref master
+        run: gh workflow run action_build.yml --ref master --repo "${{ github.repository }}"
+
+      - name: Note upstream CI changes
+        if: steps.merge.outputs.status == 'merged'
+        run: |
+          set -uo pipefail
+          if [ -s "${RUNNER_TEMP}/upstream-ci-files.txt" ]; then
+            {
+              echo "### 上游改动了 CI 文件（未自动合并，需人工移植）"
+              echo ""
+              echo '```'
+              cat "${RUNNER_TEMP}/upstream-ci-files.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Open issue when merge conflicts
         if: steps.merge.outputs.status == 'conflict'

@@ -83,6 +83,11 @@ jobs:
     needs: check
     # 门槛未通过时整个可复用构建工作流跳过，publish 也随之 skipped
     if: needs.check.outputs.should_run == 'true'
+    # 被调用的 action_build.yml 自己声明了 `contents: write`，调用方必须给出同等权限，
+    # 否则整个 run 直接 startup_failure：
+    #   The workflow is requesting 'contents: write', but is only allowed 'contents: read'.
+    permissions:
+      contents: write
     uses: ./.github/workflows/action_build.yml
 
   publish:
