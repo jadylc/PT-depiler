@@ -59,7 +59,7 @@ jobs:
 
       - name: Write install note into build
         run: |
-          cat > build/安装说明.txt <<'EOF'
+          cat > build/README-install.txt <<'EOF'
           PT-depiler 自用构建（含搜索结果跨站聚合）
 
           安装：
@@ -91,5 +91,5 @@ jobs:
             本次构建包含「搜索结果跨站聚合」视图：同一部影片/同一条种子会按站点数量排序，展开即可挑选站点下载。
           files: |
             build/extension-chrome.zip
-            build/安装说明.txt
+            build/README-install.txt
           make_latest: false
