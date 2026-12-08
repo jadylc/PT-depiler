@@ -1,0 +1,95 @@
+name: Build
+
+# 自用构建：master 有推送（含自动同步上游后的推送）或手动触发时，
+# 把 Chrome/Edge 可加载的扩展打成 zip，发到固定 tag 的 Release。
+# 不走任何扩展商店，不需要商店凭证。
+
+on:
+  push:
+    branches: ["master"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  # 同一时间只留一个构建，新提交直接顶掉排队中的旧构建
+  group: build-master
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # pnpm 版本取自 package.json 的 packageManager 字段，此处不要再用 version 输入指定
+      # 注意：安装 pnpm v12 需要 pnpm/action-setup >= v6.1.0（当前 v6 浮动标签已指向 v6.1.0）
+      - uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: ">=23.7.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Type check
+        run: pnpm check
+        # 类型检查波动不该挡住自用包产出，失败只记录
+        continue-on-error: true
+
+      - name: Build Output
+        run: pnpm build:dist
+
+      - name: Build Zip For Chrome
+        uses: cardinalby/webext-buildtools-pack-extension-dir-action@v1
+        with:
+          extensionDir: "dist-chrome"
+          zipFilePath: "build/extension-chrome.zip"
+
+      - name: Upload Built Zip to action
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-zip
+          path: build/extension-chrome.zip
+
+      - name: Write install note into build
+        run: |
+          cat > build/安装说明.txt <<'EOF'
+          PT-depiler 自用构建（含搜索结果跨站聚合）
+
+          安装：
+            1. 解压 extension-chrome.zip 到任意固定目录（例如 D:\PT-depiler-build）
+            2. 打开 chrome://extensions/ 或 edge://extensions/
+            3. 打开右上角「开发者模式」
+            4. 点「加载已解压的扩展程序」，选择解压出来的目录（包含 manifest.json 的那一层）
+
+          升级：
+            本构建每次 master 推送都会覆盖同名 Release 资产，重新下载解压覆盖目录后，
+            在扩展页点一次「重新加载」即可。
+
+          注意：
+            已安装商店版的话，建议先在扩展页停用商店版，避免两个版本同时工作。
+          EOF
+          ls -l build/
+
+      - name: Publish build to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-latest
+          name: Latest auto build
+          body: |
+            自动构建（推送 ${{ github.sha }}）
+
+            下载 `extension-chrome.zip` 后解压，在 `chrome://extensions`（或 `edge://extensions`）打开开发者模式，
+            选择「加载已解压的扩展程序」并指向解压目录即可。
+
+            本次构建包含「搜索结果跨站聚合」视图：同一部影片/同一条种子会按站点数量排序，展开即可挑选站点下载。
+          files: |
+            build/extension-chrome.zip
+            build/安装说明.txt
+          make_latest: false

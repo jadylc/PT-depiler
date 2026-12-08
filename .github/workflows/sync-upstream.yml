@@ -127,11 +127,11 @@ jobs:
       # 用 GITHUB_TOKEN 产生的 push 不会触发其它 workflow，所以显式派发一次构建。
       # 必须带 --repo：不指定时 gh 会按 remote 推断，历史上曾派发到上游
       # pt-plugins/PT-depiler 并报 HTTP 403 Resource not accessible by integration。
-      - name: Trigger build and release
+      - name: Trigger build
         if: steps.merge.outputs.status == 'merged'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run action_build.yml --ref master --repo "${{ github.repository }}"
+        run: gh workflow run build.yml --ref master --repo "${{ github.repository }}"
 
       - name: Note upstream CI changes
         if: steps.merge.outputs.status == 'merged'
