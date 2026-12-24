@@ -11,6 +11,7 @@ const bonusPerHourTrans = ["Points per hour", "每小时点数", "每小時魔�
 export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   version: 2,
+  lang: "en-US",
   id: "lst",
   name: "LST",
   description: "Something cool",
@@ -200,10 +201,7 @@ export const siteMetadata: ISiteMetadata = {
   },
 
   levelRequirements: [
-    {
-      id: 0,
-      name: "Leech",
-    },
+    { id: 0, name: "Leech" },
     {
       id: 1,
       name: "Crab",
@@ -215,7 +213,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "Goldfish",
       interval: "P1M",
       ratio: 0.6,
-      alternative: [{ uploaded: "1TiB" }, { seedingSize: "100GiB" }],
+      seedingSize: "100GiB",
       averageSeedingTime: "P1W",
       privilege: "10下载槽 上传种子",
     },
@@ -224,7 +222,7 @@ export const siteMetadata: ISiteMetadata = {
       name: "Lobster",
       interval: "P2M",
       ratio: 0.7,
-      alternative: [{ uploaded: "5TiB" }, { seedingSize: "500GiB" }],
+      seedingSize: "500GiB",
       averageSeedingTime: "P2W",
       privilege: "15下载槽 上传种子 发送邀请",
     },

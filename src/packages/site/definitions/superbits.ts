@@ -24,8 +24,11 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "sv-SE",
+
   id: "superbits",
   name: "Superbits",
+  aka: ["SB"],
   description: "Sveriges största bittorrent tracker.",
   tags: ["综合", "影视", "瑞典"],
   timezoneOffset: "+0100",
@@ -35,7 +38,7 @@ export const siteMetadata: ISiteMetadata = {
   type: "private",
   schema: "Rartracker",
 
-  urls: ["uggcf://fhcreovgf.bet/"],
+  urls: ["uggcf://fhcreovgf.bet/", "uggcf://fhcreovgf.pp/"],
 
   category: [
     {

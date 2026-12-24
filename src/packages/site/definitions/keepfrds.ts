@@ -46,9 +46,11 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "zh-CN",
+
   id: "keepfrds",
   name: "PT@KEEPFRDS",
-  aka: ["FRDS", "朋友"],
+  aka: ["FRDS", "朋友", "KeepFRDS"],
   description: "KEEP FRIENDS 专注于小而美的分享，给大家带来更多更优的视听体验。 Let us keep friends forever!",
   tags: ["影视", "综合"],
 

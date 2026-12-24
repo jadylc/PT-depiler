@@ -6,14 +6,7 @@
  * 站点为 UNIT3D 9.1.7：配置了 API Key 时搜索走 /api/torrents/filter，未配置时解析页面 HTML 搜索结果。
  * 首页列表与用户信息选择器按站点改版覆写。
  */
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
-import {
-  NoUserInputError,
-  type ISearchConfig,
-  type ISearchEntryRequestConfig,
-  type ISearchResult,
-  type ISiteMetadata,
-} from "../types";
+import { type ISearchConfig, type ISearchEntryRequestConfig, type ISearchResult, type ISiteMetadata } from "../types";
 import Unit3D, { SchemaMetadata } from "../schemas/Unit3D.ts";
 
 // 未配置 API Key 时使用的 HTML 搜索结果解析
@@ -40,6 +33,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 2,
+  lang: "en-US",
+
   id: "concertos",
   name: "Concertos",
   description: "Concertos is a Private Torrent Tracker for Live Concerts with Strict Quality Control",
@@ -186,16 +181,8 @@ export const siteMetadata: ISiteMetadata = {
 
   // 来源：https://concertos.live/stats/groups/requirements（页面「By upload」分级，2026-11 实测）
   levelRequirements: [
-    {
-      id: 0,
-      name: "Leech",
-      privilege: "无法下载新种子",
-    },
-    {
-      id: 1,
-      name: "User",
-      ratio: 0.6,
-    },
+    { id: 0, name: "Leech", privilege: "无法下载新种子" },
+    { id: 1, name: "User", ratio: 0.6 },
     {
       id: 2,
       name: "PowerUser",
@@ -235,6 +222,24 @@ export const siteMetadata: ISiteMetadata = {
       interval: "P365D",
       privilege: "发布免审核；全站免费下载",
     },
+    {
+      id: 7,
+      name: "Seeder",
+      ratio: 0.4,
+      interval: "P30D",
+      averageSeedingTime: "P30D",
+      seedingSize: "5TiB",
+      privilege: "发布免审核；免自动 H&R 警告；每月 2 个免费令牌（需 31 天内访问过站点，最多累积 10 个）",
+    },
+    {
+      id: 8,
+      name: "Archivist",
+      ratio: 0.4,
+      interval: "P90D",
+      averageSeedingTime: "P60D",
+      seedingSize: "10TiB",
+      privilege: "发布免审核；免自动 H&R 警告；全站免费下载",
+    },
   ],
 };
 
@@ -249,25 +254,5 @@ export default class Concertos extends Unit3D {
     }
 
     return super.getSearchResult(keywords, searchEntry);
-  }
-
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    // 只向站点 API 搜索请求发送 API Key，不将凭据附在用户页面或种子下载请求上。
-    if (axiosConfig.url === "/api/torrents/filter") {
-      const apiKey = this.userConfig.inputSetting?.apikey?.trim();
-      if (!apiKey) {
-        throw new NoUserInputError("API Key");
-      }
-      axiosConfig.headers = {
-        ...axiosConfig.headers,
-        Authorization: `Bearer ${apiKey}`,
-        Accept: "application/json",
-      };
-    }
-
-    return super.request<T>(axiosConfig, checkLogin);
   }
 }

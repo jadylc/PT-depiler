@@ -56,9 +56,11 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 3,
+  lang: "en-US",
+
   id: "animez",
   name: "AnimeZ",
-  aka: ["AnimeTorrents"],
+  aka: ["AnimeTorrents", "AZ", "AnT"],
   description: "AnimeZ (ex-AnimeTorrents) is a Private Torrent Tracker for ANIME / MANGA",
   tags: ["动漫", "漫画"],
   timezoneOffset: "+0100",

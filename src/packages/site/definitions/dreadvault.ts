@@ -2,8 +2,6 @@
  * @JackettDefinitions https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/dreadvault-api.yml
  * @ProwlarrDefinitions https://github.com/Prowlarr/Indexers/blob/master/definitions/v11/dreadvault-api.yml
  */
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
-
 import Unit3D, {
   CategoryFree,
   freeleechFactorMap,
@@ -58,6 +56,8 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "dreadvault",
   name: "DreadVault",
   description: "DreadVault 是一个专注恐怖题材的私有 PT 站，资源涵盖恐怖电影、剧集、电子书与原声带",
@@ -243,22 +243,6 @@ export const siteMetadata: ISiteMetadata = {
 };
 
 export default class DreadVault extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    // 仅给 API 请求附带 Bearer Token，避免影响用户信息等 HTML 页面的正常抓取
-    if ((axiosConfig.url ?? "").includes("/api/")) {
-      axiosConfig.headers = {
-        ...axiosConfig.headers,
-        Authorization: `Bearer ${this.userConfig.inputSetting?.token ?? ""}`,
-        Accept: "application/json",
-      };
-    }
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
-
   /** API 的促销信息是结构化字段，Unit3D 默认的 DOM 选择器在 JSON 下取不到 */
   protected override parseTorrentRowForTags(
     torrent: Partial<ITorrent>,

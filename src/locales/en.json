@@ -606,12 +606,14 @@
   },
   "SearchResultSnapshot": {
     "EditNameDialog": {
+      "filter": "Snapshot Filter",
+      "filterHint": "Leave empty to open the snapshot without a filter; filters in the URL take precedence",
       "snapshotName": "Snapshot Name",
-      "title": "Rename Search Snapshot"
+      "title": "Edit Search Snapshot"
     },
     "table": {
       "action": {
-        "editTitle": "Edit Title",
+        "editTitle": "Edit Snapshot",
         "view": "View"
       },
       "filterLabel": "Filter by snapshot name",
@@ -797,6 +799,7 @@
       "reuseSearchTab": "Reuse the same tab for search results",
       "reuseSearchTabMessage": "When a search is triggered from webpages, context menus or the omnibox, reuse the already opened search tab instead of opening a new one each time. Only affects externally triggered searches; an existing tab on another page will be navigated to the search results.",
       "saveLastSearchFilter": "Save last used search filter",
+      "saveLastSearchFilterMessage": "Only filters you type manually or generate with the advanced filter dialog are remembered; filters restored from the URL or a search snapshot do not overwrite it.",
       "searchPlanLabel": "Search Plan",
       "showHotRecommendations": "Show hot recommendations button in the search box",
       "siteQueueConcurrency": "Request Queue Concurrency",
@@ -1136,7 +1139,6 @@
       "aka": "AKA",
       "allowContentScript": "Load Content Script",
       "allowQueryUserInfo": "Allow access USP",
-      "allowQueryUserInfoHint": "When enabled, the extension visits the site profile page on user actions to collect upload, download, level and other data",
       "allowSearch": "Allow Search",
       "groups": "Site Groups",
       "isOffline": "Offline",
@@ -1614,6 +1616,7 @@
   },
   "userInfo": {
     "alwaysPickLastUserInfo": "",
+    "keepLastUserInfoOnFailure": "When refreshing user data fails, fall back to the most recent successful values",
     "autoExtendCookies": {
       "enabled": "Enable auto-extend cookies period?",
       "extensionDuration": "Extension duration",

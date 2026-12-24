@@ -12,6 +12,7 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
   id: "monikadesign",
   version: 1,
+  lang: "zh-CN",
   name: "Monikadesign",
   aka: ["MDU", "莫妮卡"],
   tags: ["动漫"],
@@ -236,6 +237,17 @@ export const siteMetadata: ISiteMetadata = {
       urlPattern: ["/torrents/airing/"],
     },
   ],
+
+  detail: {
+    ...SchemaMetadata.detail,
+    selectors: {
+      ...SchemaMetadata.detail!.selectors,
+      title: {
+        ...SchemaMetadata.detail!.selectors!.title,
+        selector: [".meta-wrapper > h1.text-center", "h1.torrent__name", "html > body > title"],
+      },
+    },
+  },
 
   userInfo: {
     ...SchemaMetadata.userInfo,

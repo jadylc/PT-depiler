@@ -158,9 +158,10 @@ function extractTorrentIdFromUrl(url: string): string | undefined {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "zh-TW",
   id: "mteam",
   name: "M-Team - TP",
-  aka: ["MTeam", "馒头"],
+  aka: ["MTeam", "馒头", "MT"],
   description: "综合性网站，有分享率要求",
   tags: ["影视", "综合", "成人"],
   timezoneOffset: "+0800",

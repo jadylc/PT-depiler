@@ -606,12 +606,14 @@
   },
   "SearchResultSnapshot": {
     "EditNameDialog": {
+      "filter": "快照筛选词",
+      "filterHint": "留空则打开该快照时不使用筛选词；地址栏带有 filters 时以地址栏为准",
       "snapshotName": "快照名称",
-      "title": "搜索快照重命名"
+      "title": "编辑搜索快照"
     },
     "table": {
       "action": {
-        "editTitle": "编辑标题",
+        "editTitle": "编辑快照",
         "view": "查看"
       },
       "filterLabel": "快照名称过滤",
@@ -797,6 +799,7 @@
       "reuseSearchTab": "复用同一个标签页展示搜索结果",
       "reuseSearchTabMessage": "从网页侧边栏、右键菜单或地址栏触发搜索时，复用已打开的搜索页标签页展示结果，而不是每次都新开一个标签页。仅对外部触发的搜索生效；如已有标签页在其他页面，会将其导航到搜索结果。",
       "saveLastSearchFilter": "保存上一次使用的搜索筛选词",
+      "saveLastSearchFilterMessage": "只记录你手动输入、或用高级筛选生成的筛选词；从地址栏 filters、搜索快照恢复的筛选词不会覆盖它。",
       "searchPlanLabel": "搜索方案",
       "showHotRecommendations": "在搜索框中显示热门推荐按钮",
       "siteQueueConcurrency": "请求队列长度",
@@ -1136,7 +1139,6 @@
       "aka": "站点别名",
       "allowContentScript": "加载侧边栏",
       "allowQueryUserInfo": "获取个人信息",
-      "allowQueryUserInfoHint": "开启后插件会根据用户操作访问该站个人页，获取上传量、下载量、等级等数据",
       "allowSearch": "允许搜索",
       "groups": "站点分类",
       "isOffline": "已离线",
@@ -1611,6 +1613,7 @@
   },
   "userInfo": {
     "alwaysPickLastUserInfo": "刷新用户数据时尽可能使用已有的历史信息",
+    "keepLastUserInfoOnFailure": "刷新用户数据失败时，沿用最近一次成功抓取的数值",
     "autoExtendCookies": {
       "enabled": "是否启用自动延长cookies周期？",
       "extensionDuration": "自动延长其有效期",

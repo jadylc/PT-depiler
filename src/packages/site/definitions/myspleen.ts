@@ -38,9 +38,10 @@ const categoryMap: Record<number, string> = {
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "myspleen",
   name: "MySpleen",
-  aka: ["MSP"],
+  aka: ["MSP", "MS"],
   description: "MySpleen is a Private Torrent Tracker for TV / COMEDY / ANIMATION / 80-90’S VHS NOSTALGIA",
   tags: ["影视", "动漫"],
   timezoneOffset: "+0000",

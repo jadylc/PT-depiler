@@ -6,9 +6,11 @@ import { type ISiteMetadata } from "../types";
 /**
  * 分类 id 直接用站点 `?category=<数字id>` 的口径。
  *
- * 全量同步：站点 `/torrents/` 页面自带的分类 `<select>` 共 **363 个选项**
+ * 全量同步：站点 `/torrents/` 页面自带的分类 `<select>` 共 **365 个选项**
  * （id + 名称），是权威清单。本表按其 **DOM 顺序**（字母序，`Other distros` 尾部收尾）原样收录。
  *
+ * 2026-12-17 再同步（363 → 365）：
+ * 新增 2 项（61 Lunar Linux、62 B1ackOS，Jackett 同步报出）；改名 0 项；0 删除。
  * 2026-12-11 再同步（361 → 363）：
  * 新增 2 项（59 Proton OS、60 RuscaLinux）；
  * 改名 0 项；0 删除。
@@ -19,6 +21,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "4MLinux", value: 2002 },
   { name: "Abora OS", value: 17 },
   { name: "Absolute", value: 13 },
+  { name: "AçorOS", value: 67 },
   { name: "AlmaLinux OS", value: 2311 },
   { name: "Alpine Linux", value: 2003 },
   { name: "ALT Linux", value: 2004 },
@@ -43,6 +46,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Austrumi", value: 56 },
   { name: "AV Linux", value: 2012 },
   { name: "AxOS", value: 51 },
+  { name: "B1ackOS", value: 62 },
   { name: "Backbox", value: 1231 },
   { name: "BackSlash Linux", value: 2219 },
   { name: "Basalt Linux", value: 43 },
@@ -190,6 +194,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Live Raizo", value: 2191 },
   { name: "Livecd", value: 316 },
   { name: "Lubuntu", value: 1218 },
+  { name: "Lunar Linux", value: 61 },
   { name: "LXLE", value: 2068 },
   { name: "Lyra OS", value: 41 },
   { name: "Mabox Linux", value: 2296 },
@@ -260,6 +265,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Pop!_OS", value: 2207 },
   { name: "Porteus", value: 2106 },
   { name: "Porteus Kiosk", value: 2107 },
+  { name: "PorteuX", value: 66 },
   { name: "PrimTux", value: 2209 },
   { name: "Project Trident", value: 2247 },
   { name: "Proton OS", value: 59 },
@@ -338,6 +344,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Tsurugi Linux", value: 2271 },
   { name: "TTOS Linux", value: 26 },
   { name: "TurnKey", value: 2140 },
+  { name: "TUXEDO OS", value: 68 },
   { name: "UBOS", value: 2206 },
   { name: "Ubuntu", value: 563 },
   { name: "Ubuntu Budgie", value: 2198 },
@@ -350,10 +357,12 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Ubuntu Unity", value: 1 },
   { name: "Ultimate Boot CD", value: 2277 },
   { name: "Ultimate Edition", value: 569 },
+  { name: "UmbrelOS", value: 65 },
   { name: "Univention Corporate Server", value: 2222 },
   { name: "Unraid OS", value: 42 },
   { name: "Untangle NG Firewall", value: 2149 },
   { name: "Uruk GNU/Linux", value: 2173 },
+  { name: "VaeVictis OS", value: 64 },
   { name: "VailuxOS", value: 2 },
   { name: "Valtux OS", value: 38 },
   { name: "Vector", value: 579 },
@@ -368,6 +377,7 @@ const categories: Array<{ name: string; value: number }> = [
   { name: "Web Security Dojo", value: 2281 },
   { name: "Whonix", value: 2246 },
   { name: "Wifislax", value: 2155 },
+  { name: "XCP-ng", value: 63 },
   { name: "XigmaNAS", value: 2251 },
   { name: "XiVa Studio", value: 2229 },
   { name: "Xubuntu", value: 607 },
@@ -383,6 +393,7 @@ const categories: Array<{ name: string; value: number }> = [
 
 export const siteMetadata: ISiteMetadata = {
   version: 1,
+  lang: "en-US",
   id: "linuxtracker",
   name: "LinuxTracker",
   description: "LinuxTracker is a Public Linux ISO Torrent Repository",

@@ -14,7 +14,6 @@ on:
 permissions:
   contents: write
   actions: write
-  issues: write
 
 concurrency:
   group: sync-upstream
@@ -44,7 +43,7 @@ jobs:
             exit 0
           fi
 
-          # 记录本次要合并的上游提交，冲突时写进 issue 方便排查
+          # 记录本次要合并的上游提交，冲突时写进 summary 方便排查
           {
             echo "commits<<__COMMITS_EOF__"
             git log --oneline -30 HEAD..upstream/master || true
@@ -56,13 +55,13 @@ jobs:
           git diff --name-only HEAD upstream/master -- .github/workflows \
             > "${RUNNER_TEMP}/upstream-ci-files.txt" || true
 
-          # 本仓库的 CI（尤其 action_build.yml）已为 fork 改造，与上游分叉。
-          # 若把它们随合并一起推上去，push 会被拒绝：
+          # 本仓库的 CI 已精简为自用两条（build.yml / sync-upstream.yml），
+          # 与上游完全不同。GITHUB_TOKEN 没有 workflow 写权限，推送任何
+          # .github/workflows 变更都会被拒：
           #   ! [remote rejected] HEAD -> master (refusing to allow a GitHub App to
           #     create or update workflow ... without `workflows` permission)
-          # 因为 GITHUB_TOKEN 没有 workflow 写权限，而 `workflows` 并不是合法的
-          # permissions 取值（写了会让整个 workflow 文件校验失败）。所以这里的策略是：
-          # 只有 .github/workflows 冲突时取本仓库版本，其余冲突照旧报 issue。
+          # 所以合并策略是：整个 .github/workflows 目录一律保留本仓库版本，
+          # 包括上游新增/modify/delete 的文件。
           git config merge.ours.driver true
           attributes="$(git rev-parse --git-path info/attributes)"
           echo ".github/workflows/** merge=ours" >> "$attributes"
@@ -73,29 +72,39 @@ jobs:
           else
             unmerged="$(git diff --name-only --diff-filter=U || true)"
 
-            if [ -n "$unmerged" ] && [ -z "$(echo "$unmerged" | grep -v '^\.github/workflows/')" ]; then
-              # 冲突只出现在 workflow 文件：全部取本仓库版本，完成这次合并
-              echo "仅工作流文件冲突，保留本仓库版本："
-              echo "$unmerged"
+            # modify/delete 冲突（上游改了我们删掉的 action_build.yml 等）也归为
+            # workflow 冲突：删除版本由上游带回来的文件，保留本仓库的 workflows。
+            ci_unmerged="$(echo "$unmerged" | grep '^\.github/workflows/' || true)"
+            code_unmerged="$(echo "$unmerged" | grep -v '^\.github/workflows/' || true)"
+
+            if [ -n "$ci_unmerged" ]; then
               while IFS= read -r f; do
                 [ -n "$f" ] || continue
-                git checkout --ours -- "$f" && git add -- "$f"
-              done <<< "$unmerged"
+                if git ls-tree -r --name-only HEAD -- "$f" | grep -qx "$f"; then
+                  git checkout --ours -- "$f" && git add -- "$f"
+                else
+                  git rm -q --force -- "$f"
+                fi
+              done <<< "$ci_unmerged"
+            fi
+
+            if [ -z "$code_unmerged" ]; then
+              # 只有 workflow 冲突，已经解决，直接完成合并
               git commit --no-edit
               echo "status=merged" >> "$GITHUB_OUTPUT"
               echo "合并成功（工作流取本地版本）：$(git log --oneline -1)"
             else
               echo "status=conflict" >> "$GITHUB_OUTPUT"
-              printf '%s\n' "$unmerged" > "${RUNNER_TEMP}/conflict-files.txt"
-              echo "冲突文件："
+              printf '%s\n' "$code_unmerged" > "${RUNNER_TEMP}/conflict-files.txt"
+              echo "代码冲突文件："
               cat "${RUNNER_TEMP}/conflict-files.txt" || true
               git merge --abort || true
             fi
           fi
 
-      # 兜底：merge=ours 只对「双方都改过的文件」生效，上游新增或单边修改的
-      # workflow 文件仍会被带进来。统一把 .github/workflows 拉回合并前的状态，
-      # 保证这次 push 一定不会触碰 workflow 文件。
+      # 兜底：merge=ours 只处理「双方都改过的文件」，上游单边新增或
+      # modify/delete 带进来的 workflow 文件仍可能残留。把整个
+      # .github/workflows 目录拉回合并前的状态，保证 push 绝不触碰 workflow。
       - name: Pin workflows to this fork
         if: steps.merge.outputs.status == 'merged'
         run: |
@@ -133,74 +142,39 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run build.yml --ref master --repo "${{ github.repository }}"
 
-      - name: Note upstream CI changes
-        if: steps.merge.outputs.status == 'merged'
+      - name: Report
+        if: always() && (steps.merge.outputs.status == 'merged' || steps.merge.outputs.status == 'conflict' || steps.merge.outputs.status == 'up-to-date')
         run: |
           set -uo pipefail
-          if [ -s "${RUNNER_TEMP}/upstream-ci-files.txt" ]; then
-            {
-              echo "### 上游改动了 CI 文件（未自动合并，需人工移植）"
+          {
+            echo "### 上游同步：${{ steps.merge.outputs.status }}"
+            echo ""
+            if [ -s "${RUNNER_TEMP}/upstream-ci-files.txt" ]; then
+              echo "**上游改动了 CI 文件（本 fork 不自动合并，按需人工移植）**"
               echo ""
               echo '```'
               cat "${RUNNER_TEMP}/upstream-ci-files.txt"
               echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
+              echo ""
+            fi
+            if [ -s "${RUNNER_TEMP}/conflict-files.txt" ]; then
+              echo "**代码冲突文件（合并已中止，仓库保持原样）**"
+              echo ""
+              echo '```'
+              cat "${RUNNER_TEMP}/conflict-files.txt"
+              echo '```'
+              echo ""
+            fi
+            echo "**上游待合并提交**"
+            echo ""
+            echo '```'
+            echo "${{ steps.merge.outputs.commits }}" | head -30
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # 仓库关闭了 Issues，不要调 issues API；否则冲突时会抛
+          # HttpError: Issues has been disabled in this repository，
+          # 把「已安全中止」变成整条流水线失败。
+          if [ "${{ steps.merge.outputs.status }}" = "conflict" ]; then
+            echo "::warning::上游合并存在代码冲突，已中止合并，详情见 workflow summary"
           fi
-
-      - name: Open issue when merge conflicts
-        if: steps.merge.outputs.status == 'conflict'
-        uses: actions/github-script@v7
-        env:
-          CONFLICT_FILES: ${{ runner.temp }}/conflict-files.txt
-          COMMITS: ${{ steps.merge.outputs.commits }}
-        with:
-          script: |
-            const fs = require("fs");
-            const path = process.env.CONFLICT_FILES;
-            const files = fs.existsSync(path) ? fs.readFileSync(path, "utf8").trim() : "";
-            const commits = (process.env.COMMITS || "").trim();
-            const prefix = "上游同步冲突";
-
-            const { data: openIssues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: "open",
-              per_page: 100,
-            });
-
-            if (openIssues.some((issue) => issue.title.startsWith(prefix))) {
-              core.info("已有未处理的同步冲突 issue，跳过创建");
-              return;
-            }
-
-            await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title: `${prefix}（${new Date().toISOString().slice(0, 10)}）`,
-              body: [
-                "自动合并 `pt-plugins/PT-depiler:master` 时发生冲突，已中止合并，仓库保持原样。",
-                "",
-                "**上游待合并提交**",
-                "```",
-                commits || "(未知)",
-                "```",
-                "",
-                "**冲突文件**",
-                "```",
-                files || "(未知)",
-                "```",
-                "",
-                "**本地解决**",
-                "```bash",
-                "cd D:/projects/PT-depiler",
-                "git remote add upstream https://github.com/pt-plugins/PT-depiler.git  # 只需要一次",
-                "git fetch upstream",
-                "git merge upstream/master",
-                "# 手动解决冲突后：",
-                "git add -A && git commit --no-verify",
-                "git push origin master",
-                "```",
-                "",
-                "解决并 push 后 CI 会重新构建、更新 `build-latest` Release，这个 issue 即可关闭。",
-              ].join("\n"),
-            });

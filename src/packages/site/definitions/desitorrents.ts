@@ -17,7 +17,6 @@
  *    再尽力用登录态的资料页补充 HTML 才有的字段（失败不影响核心数据）。
  */
 import urlJoin from "url-join";
-import type { AxiosRequestConfig, AxiosResponse } from "axios";
 import { toMerged } from "es-toolkit";
 
 import Unit3D, {
@@ -66,9 +65,11 @@ export const siteMetadata: ISiteMetadata = {
   ...SchemaMetadata,
 
   version: 1,
+  lang: "en-US",
+
   id: "desitorrents",
   name: "DesiTorrents",
-  aka: ["Desitorrents"],
+  aka: ["Desitorrents", "DT"],
   description: "DesiTorrents is an INDIAN Private Torrent Tracker for MOVIES / TV",
   tags: ["影视", "综合", "印度"],
   timezoneOffset: "+0530",
@@ -162,37 +163,62 @@ export const siteMetadata: ISiteMetadata = {
 
   levelRequirements: [
     { id: 1, name: "User" },
-    { id: 2, name: "PowerUser", interval: "P4W", uploaded: "1TB" },
-    { id: 3, name: "SuperUser", interval: "P8W", uploaded: "5TB" },
-    { id: 4, name: "ExtremeUser", interval: "P13W", uploaded: "20TB" },
-    { id: 5, name: "InsaneUser", interval: "P26W", uploaded: "50TB" },
-    { id: 6, name: "Veteran", interval: "P52W", uploaded: "100TB" },
+    {
+      id: 2,
+      name: "PowerUser",
+      interval: "P1M",
+      uploaded: "1TiB",
+      privilege: "Power User Special Forum Access",
+    },
+    {
+      id: 3,
+      name: "Superuser",
+      interval: "P2M",
+      uploaded: "5TiB",
+      privilege: "Automatic torrent approvals; Super User Special Forum Access",
+    },
+    {
+      id: 4,
+      name: "ExtremeUser",
+      interval: "P3M",
+      uploaded: "20TiB",
+      privilege: "Automatic torrent approvals; Invite forums",
+    },
+    {
+      id: 5,
+      name: "InsaneUser",
+      interval: "P6M",
+      uploaded: "50TiB",
+      privilege: "Automatic torrent approvals; Invite forums",
+    },
+    {
+      id: 6,
+      name: "Veteran",
+      interval: "P1Y",
+      uploaded: "100TiB",
+      privilege: "Automatic torrent approvals; Invite forums",
+    },
+    {
+      id: 7,
+      name: "Seeder",
+      interval: "P1M",
+      averageSeedingTime: "P30D",
+      seedingSize: "5TiB",
+      privilege: "Automatic torrent approvals; Invite forums; Immunity to automated HnR warnings",
+    },
+    {
+      id: 8,
+      name: "Archivist",
+      interval: "P6M",
+      averageSeedingTime: "P90D",
+      seedingSize: "20TiB",
+      privilege:
+        "Automatic torrent approvals; Invite forums; Immunity to automated HnR warnings; Global Freeleech; Global Double Upload",
+    },
   ],
 };
 
 export default class DesiTorrents extends Unit3D {
-  public override async request<T>(
-    axiosConfig: AxiosRequestConfig,
-    checkLogin: boolean = true,
-  ): Promise<AxiosResponse<T>> {
-    // Unit3D 的 `api/*` 是 auth:api（Laravel token driver），浏览器 Cookie 对它们无效，
-    // 必须带个人 API Key；也只在这些请求上附带凭据，避免泄漏到 HTML 页面与下载跳转。
-    if ((axiosConfig.url ?? "").startsWith("/api/")) {
-      const token = this.userConfig.inputSetting?.token?.trim();
-      if (!token) {
-        throw new NoUserInputError("API Key");
-      }
-
-      axiosConfig.headers = {
-        ...axiosConfig.headers,
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      };
-    }
-
-    return super.request<T>(axiosConfig, checkLogin);
-  }
-
   public override async getUserInfoResult(lastUserInfo: Partial<IUserInfo> = {}): Promise<IUserInfo> {
     let flushUserInfo: IUserInfo = {
       status: EResultParseStatus.unknownError,
